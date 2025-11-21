@@ -1,43 +1,47 @@
 <%- include('sidebar') %>
 
-<div class="ml-64 p-0 min-h-screen bg-gray-100 flex flex-col">
-
-    <!-- Chat Header -->
-    <div class="w-full bg-white shadow flex items-center px-6 py-4 border-b border-gray-200">
-
-        <!-- User Image -->
+<div class="ml-64 min-h-screen flex flex-col bg-gray-100">
+ 
+    <div id="chat-header" class="w-full bg-white shadow-sm flex items-center px-6 py-4 border-b border-gray-200 sticky top-0 z-20">
+ 
         <img src="<%= 'http://localhost:5000/' + chatUser.image %>"
-             class="w-12 h-12 rounded-full object-cover border" />
-
-        <!-- User Name -->
+             class="w-12 h-12 rounded-full object-cover border-2 border-gray-200 shadow-sm" />
+ 
         <div class="ml-4">
-            <h2 class="text-lg font-semibold"><%= chatUser.name %></h2>
-            <p class="text-sm text-green-600"><%= chatUser.is_online %></p>
+            <h2 class="text-lg font-semibold text-gray-900"><%= chatUser.name %></h2>
+ 
+            <p id="status-text" 
+               class="text-sm font-medium <%= chatUser.is_online ? 'text-green-600' : 'text-gray-500' %>">
+                <%= chatUser.is_online ? 'Online' : (chatUser?.last_seen?.slice(0,24) || 'Offline') %>
+            </p>
         </div>
+ 
+        <span id="status-dot"
+              class="ml-auto w-3 h-3 rounded-full 
+                     <%= chatUser.is_online ? 'bg-green-600' : 'bg-gray-400' %>">
+        </span>
     </div>
 
-   
-    <!-- Chat Messages -->
+ 
     <div id="messages" class="flex-1 p-6 overflow-y-auto space-y-4">
 
         <% messages.forEach(msg => { %>
 
             <% if (msg.sender_id === currentUserId) { %>
-                <!-- Sent Message -->
+                
                 <div class="flex justify-end">
-                    <div class="bg-blue-600 text-white max-w-xs px-4 py-2 rounded-t-xl rounded-l-xl shadow">
+                    <div class="bg-blue-600 text-white max-w-xs px-4 py-2 rounded-xl rounded-br-none shadow">
                         <%= msg.message %>
                     </div>
                 </div>
-
             <% } else { %>
-                <!-- Received Message -->
+                
                 <div class="flex items-start space-x-3">
                     <img src="<%= 'http://localhost:5000/' + chatUser.image %>"
                          class="w-8 h-8 rounded-full object-cover" />
-                    
-                    <div class="bg-white max-w-xs px-4 py-2 rounded-t-xl rounded-r-xl shadow border">
-                        <%= msg.text %>
+
+                    <div class="bg-white max-w-xs px-4 py-2 rounded-xl rounded-bl-none shadow border">
+                        <%= msg.message %>
                     </div>
                 </div>
             <% } %>
@@ -47,22 +51,63 @@
     </div>
 
 
-    <!-- Chat Input -->
-    <form action="/chat/send" method="POST" class="w-full bg-white p-4 border-t border-gray-300 flex items-center gap-3">
-        
+    
+    <form action="/chat/send"
+          method="POST"
+          class="bg-white p-4 border-t border-gray-300 flex items-center gap-3 sticky bottom-0">
+
         <input type="hidden" name="receiverId" value="<%= chatUser.id %>">
 
         <input 
             name="message"
             type="text"
             placeholder="Type a message…" 
-            class="flex-1 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+            class="flex-1 px-4 py-2 rounded-lg border border-gray-300 
+                   focus:ring-2 focus:ring-blue-400 outline-none bg-gray-50"
             required
         />
 
-        <button class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+        <button class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold 
+                       shadow hover:bg-blue-700 transition active:scale-95">
             Send
         </button>
     </form>
 
 </div>
+
+ 
+<script>
+  const socket = io('/room-space', {
+    auth: { token: '<%= currentUserId %>' }
+  });
+
+  
+  socket.on("userconnected", ({ user_id }) => {
+      if (user_id === "<%= chatUser._id %>") {
+          const dot = document.getElementById("status-dot");
+          const text = document.getElementById("status-text");
+
+          dot.classList.remove("bg-gray-400");
+          dot.classList.add("bg-green-600");
+
+          text.classList.remove("text-gray-500");
+          text.classList.add("text-green-600");
+          text.innerText = "Online";
+      }
+  });
+
+  
+  socket.on("userdisconnected", ({ user_id, last_seen }) => {
+      if (user_id === "<%= chatUser._id %>") {
+          const dot = document.getElementById("status-dot");
+          const text = document.getElementById("status-text");
+
+          dot.classList.remove("bg-green-600");
+          dot.classList.add("bg-gray-400");
+
+          text.classList.remove("text-green-600");
+          text.classList.add("text-gray-500");
+          text.innerText = last_seen ? last_seen.slice(0, 24) : "Offline";
+      }
+  });
+</script>

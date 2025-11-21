@@ -12,7 +12,7 @@ const chathistory = async (req, res) => {
     const receiver = await usermodel.findOne({_id:receiver_id})
     const history = await chatmodel.find({sender_id:sender_id, receiver_id:receiver_id})
     console.log(history[0])
-    return res.render('chat', {messages:history, chatUser:receiver})
+    return res.render('chat', {messages:history, chatUser:receiver, currentUserId:sender_id})
 }
 
 module.exports = {chathistory, sendmessage}
