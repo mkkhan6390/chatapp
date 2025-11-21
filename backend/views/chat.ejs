@@ -1,0 +1,68 @@
+<%- include('sidebar') %>
+
+<div class="ml-64 p-0 min-h-screen bg-gray-100 flex flex-col">
+
+    <!-- Chat Header -->
+    <div class="w-full bg-white shadow flex items-center px-6 py-4 border-b border-gray-200">
+
+        <!-- User Image -->
+        <img src="<%= 'http://localhost:5000/' + chatUser.image %>"
+             class="w-12 h-12 rounded-full object-cover border" />
+
+        <!-- User Name -->
+        <div class="ml-4">
+            <h2 class="text-lg font-semibold"><%= chatUser.name %></h2>
+            <p class="text-sm text-green-600"><%= chatUser.is_online %></p>
+        </div>
+    </div>
+
+   
+    <!-- Chat Messages -->
+    <div id="messages" class="flex-1 p-6 overflow-y-auto space-y-4">
+
+        <% messages.forEach(msg => { %>
+
+            <% if (msg.sender_id === currentUserId) { %>
+                <!-- Sent Message -->
+                <div class="flex justify-end">
+                    <div class="bg-blue-600 text-white max-w-xs px-4 py-2 rounded-t-xl rounded-l-xl shadow">
+                        <%= msg.message %>
+                    </div>
+                </div>
+
+            <% } else { %>
+                <!-- Received Message -->
+                <div class="flex items-start space-x-3">
+                    <img src="<%= 'http://localhost:5000/' + chatUser.image %>"
+                         class="w-8 h-8 rounded-full object-cover" />
+                    
+                    <div class="bg-white max-w-xs px-4 py-2 rounded-t-xl rounded-r-xl shadow border">
+                        <%= msg.text %>
+                    </div>
+                </div>
+            <% } %>
+
+        <% }) %>
+
+    </div>
+
+
+    <!-- Chat Input -->
+    <form action="/chat/send" method="POST" class="w-full bg-white p-4 border-t border-gray-300 flex items-center gap-3">
+        
+        <input type="hidden" name="receiverId" value="<%= chatUser.id %>">
+
+        <input 
+            name="message"
+            type="text"
+            placeholder="Type a message…" 
+            class="flex-1 px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-400 outline-none"
+            required
+        />
+
+        <button class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+            Send
+        </button>
+    </form>
+
+</div>
