@@ -51,10 +51,10 @@ const login = async (req, res) => {
             const match = await bcrypt.compare(req.body.password, user.password)
             if(match){
                 req.session.user = user
-                await usermodel.updateOne(
-                    { _id: user._id },
-                    { $set: { is_online: true }}
-                );
+                // await usermodel.updateOne(
+                //     { _id: user._id },
+                //     { $set: { is_online: true }}
+                // );
                 return res.redirect('/user/dashboard')
             }else{
                 console.log('wrong password')

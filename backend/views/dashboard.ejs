@@ -6,17 +6,17 @@
         You are logged in as <span class="text-blue-600"><%= email %></span>
     </h1>
 
-    <h2 class="text-xl font-semibold mb-4">Online Users</h2>
+    <h2 class="text-xl font-semibold mb-4">Users</h2>
 
     <% if (users.length === 0) { %>
-        <p class="text-gray-500">No users online.</p>
+        <p class="text-gray-500">No users Available.</p>
     <% } else { %>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
 
         <% users.forEach(user => { %>
         
-        <div class="bg-white shadow-md rounded-xl p-4 flex flex-col items-center text-center hover:shadow-xl transition">
+        <div id=<%= user._id %> class="bg-white shadow-md rounded-xl p-4 flex flex-col items-center text-center hover:shadow-xl transition">
 
             <!-- Profile Image -->
             <a href="<%= 'http://localhost:5000/chat/history?sid=' + id + '&rid=' + user._id %>">
@@ -25,14 +25,14 @@
                          class="w-24 h-24 rounded-full object-cover border-4 border-gray-100 shadow" />
 
                     <!-- Online indicator -->
-                    <span class="absolute bottom-1 right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></span>
+                    <span class="absolute bottom-1 right-1 w-4 h-4 <%= user.is_online ? 'bg-green-600' : 'bg-red-600'%> border-2 border-white rounded-full"></span>
                 </div>
             </a>
             <!-- User Name -->
             <p class="mt-4 text-lg font-semibold text-gray-800"><%= user.name %></p>
 
             <!-- Status -->
-            <p class="text-sm text-green-600 font-medium">Online</p>
+            <p class="text-sm <%= user.is_online ? 'text-green-600' : 'text-red-600'%> font-medium"><%= user.is_online? 'Online' : (user?.last_seen?.slice(0,24) || 'New') %></p>
 
         </div>
 
@@ -51,6 +51,34 @@
     }
   });
 
+ socket.on('userconnected', ({ user_id }) => {
+    const userBox = document.getElementById(user_id);
+    if (!userBox) return;
+
+    const dot = userBox.querySelector('.absolute'); 
+    const statusText = userBox.querySelector('p.text-sm'); 
+
+    dot.classList.remove('bg-red-600');
+    dot.classList.add('bg-green-600'); 
+    statusText.classList.remove('text-red-600');
+    statusText.classList.add('text-green-600');
+    statusText.innerText = "Online";
+  });
+
+  // When another user goes offline
+  socket.on('userdisconnected', ({ user_id, last_seen }) => {
+    const userBox = document.getElementById(user_id);
+    if (!userBox) return;
+
+    const dot = userBox.querySelector('.absolute');
+    const statusText = userBox.querySelector('p.text-sm'); 
+
+    dot.classList.remove('bg-green-600');
+    dot.classList.add('bg-red-600'); 
+    statusText.classList.remove('text-green-600');
+    statusText.classList.add('text-red-600');
+    statusText.innerText = last_seen ? last_seen.slice(0, 24) : "Offline";
+  });
 </script>
 
 <%- include('footer') %>

@@ -21,6 +21,7 @@ room.on('connection', async socket => {
     console.log('New room created', socket.id)
     const user_id = socket.handshake.auth.token;
 
+    socket.broadcast.emit('userconnected',{user_id})
     await usermodel.updateOne(
         { _id: user_id },
         { $set: { is_online: true }}
@@ -28,10 +29,12 @@ room.on('connection', async socket => {
 
     socket.on('disconnect', async ()=>{
         console.log('Room Closed', socket.id)
+        const user = await usermodel.findById(user_id)
 
+        socket.broadcast.emit('userdisconnected',{user_id, last_seen:user.last_seen})
         await usermodel.updateOne(
             { _id: user_id },
-            { $set: { is_online: false }}
+            { $set: { is_online: false, last_seen:new Date() }}
         );
     })
 })
