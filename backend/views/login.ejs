@@ -1,0 +1,10 @@
+<h1>Login</h1>
+
+<% if(typeof error !== 'undefined'){ %>
+    <h4 style="color:red"><%= error %></h4>
+<% } %>
+<form action="" method="POST">
+    <input type="email" placeholder="Enter registered Email" name="email" required><br>
+    <input type="text" placeholder="Enter Password" name="password" required><br>
+    <input type="submit">
+</form>

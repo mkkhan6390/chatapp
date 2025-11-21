@@ -1,0 +1,19 @@
+<h1>Register</h1>
+
+<form action="" method="POST" encType="multipart/form-data">
+
+    <input type="text" name="name" placeholder="Enter name" required><br>
+    <input type="email" name="email" placeholder="Enter Email" required><br>
+    <input type="file" name="image" placeholder="Upload image" required><br>
+    <input type="password" name="password" placeholder="Enter Password" required><br>
+    <input type="submit" value="Register">
+
+<% if (typeof error !== 'undefined') { %>
+    <p style="color:rgb(128, 0, 0)"><%= error %></p>
+<% } %>
+<% if (typeof message !== "undefined") { %>
+    <p style="color:green"><%= message %></p>
+<% } %>
+
+
+</form>
