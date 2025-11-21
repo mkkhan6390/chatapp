@@ -70,5 +70,24 @@ const login = async (req, res) => {
     }
 }
 
+const logout = async (req, res) => {
+    req.session.destroy()
+    // await usermodel.updateOne(
+    //     { _id: user._id },
+    //     { $set: { is_online: false }}
+    // );
+    return res.redirect('/user/login')
+}
 
-module.exports = { registerLoad, register, loginLoad, login}
+
+const dashboard = async (req, res) => {
+    try {
+        const users = await usermodel.find({_id:{$nin:[req.session.user._id]}})
+        console.log(users)
+        return res.render('dashboard', {id:req.session.user._id, email:req.session.user.email, users:users})
+    } catch (error) {
+        console.log(error)
+        return res.redirect('/user/login')
+    }
+}
+module.exports = { registerLoad, register, loginLoad, login, logout, dashboard }
