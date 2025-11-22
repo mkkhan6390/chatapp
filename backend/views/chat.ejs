@@ -23,12 +23,12 @@
     </div>
 
  
-    <div id="messages" class="flex-1 p-6 overflow-y-auto space-y-4">
+    <div id="messages" class="flex-1 p-6 overflow-y-auto space-y-4 min-h-0">
 
         <% messages.forEach(msg => { %>
 
-            <% if (msg.sender_id === currentUserId) { %>
-                
+            <% if (msg.sender_id == currentUserId) { %>
+
                 <div class="flex justify-end">
                     <div class="bg-blue-600 text-white max-w-xs px-4 py-2 rounded-xl rounded-br-none shadow">
                         <%= msg.message %>
@@ -52,26 +52,25 @@
 
 
     
-    <form action="/chat/send"
-          method="POST"
-          class="bg-white p-4 border-t border-gray-300 flex items-center gap-3 sticky bottom-0">
+<form id="chatForm" class="bg-white p-4 border-t border-gray-300 flex items-center gap-3 sticky bottom-0">
 
-        <input type="hidden" name="receiverId" value="<%= chatUser.id %>">
+    <input type="hidden" id="receiverId" value="<%= chatUser.id %>">
 
-        <input 
-            name="message"
-            type="text"
-            placeholder="Type a message…" 
-            class="flex-1 px-4 py-2 rounded-lg border border-gray-300 
-                   focus:ring-2 focus:ring-blue-400 outline-none bg-gray-50"
-            required
-        />
+    <input 
+        id="messageInput"
+        name="message"
+        type="text"
+        placeholder="Type a message…" 
+        class="flex-1 px-4 py-2 rounded-lg border border-gray-300 
+               focus:ring-2 focus:ring-blue-400 outline-none bg-gray-50"
+        required
+    />
 
-        <button class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold 
-                       shadow hover:bg-blue-700 transition active:scale-95">
-            Send
-        </button>
-    </form>
+    <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-lg font-semibold 
+                   shadow hover:bg-blue-700 transition active:scale-95">
+        Send
+    </button>
+</form>
 
 </div>
 
@@ -81,33 +80,85 @@
     auth: { token: '<%= currentUserId %>' }
   });
 
-  
+  const currentUserId = "<%= currentUserId %>";
+
   socket.on("userconnected", ({ user_id }) => {
       if (user_id === "<%= chatUser._id %>") {
-          const dot = document.getElementById("status-dot");
-          const text = document.getElementById("status-text");
-
-          dot.classList.remove("bg-gray-400");
-          dot.classList.add("bg-green-600");
-
-          text.classList.remove("text-gray-500");
-          text.classList.add("text-green-600");
-          text.innerText = "Online";
+          document.getElementById("status-dot").classList.replace("bg-gray-400", "bg-green-600");
+          document.getElementById("status-text").innerText = "Online";
+          document.getElementById("status-text").classList.replace("text-gray-500", "text-green-600");
       }
   });
 
-  
   socket.on("userdisconnected", ({ user_id, last_seen }) => {
       if (user_id === "<%= chatUser._id %>") {
-          const dot = document.getElementById("status-dot");
-          const text = document.getElementById("status-text");
-
-          dot.classList.remove("bg-green-600");
-          dot.classList.add("bg-gray-400");
-
-          text.classList.remove("text-green-600");
-          text.classList.add("text-gray-500");
-          text.innerText = last_seen ? last_seen.slice(0, 24) : "Offline";
+          document.getElementById("status-dot").classList.replace("bg-green-600", "bg-gray-400");
+          document.getElementById("status-text").innerText = last_seen?.slice(0,24) || "Offline";
+          document.getElementById("status-text").classList.replace("text-green-600", "text-gray-500");
       }
   });
+
+  socket.on("newMessage", ({receiverId, senderId, message})=>{
+    console.log('received new emitted message', message)
+    appendMessage(message, "recieved")
+  })
+
+
+  const chatForm = document.getElementById("chatForm");
+  const messageInput = document.getElementById("messageInput");
+  const receiverId = document.getElementById("receiverId");
+  const messagesDiv = document.getElementById("messages");
+
+  chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault(); 
+
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      const payload = {
+          senderId: currentUserId,
+          receiverId: receiverId.value,
+          message: text
+      };
+ 
+      const response = await fetch("/chat/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+
+      if (result.success) { 
+          appendMessage(text, "sent");
+ 
+          messageInput.value = "";
+      }
+  });
+
+  function appendMessage(msg, type) {
+      const wrapper = document.createElement("div");
+      wrapper.className = type==="sent"? "flex justify-end":"flex items-start space-x-3";
+
+      wrapper.innerHTML = type==="sent" ? 
+      `
+          <div class="bg-blue-600 text-white max-w-xs px-4 py-2 rounded-xl rounded-br-none shadow">
+              ${msg}
+          </div>
+      `:
+      `
+        <img src="<%= 'http://localhost:5000/' + chatUser.image %>"
+             class="w-8 h-8 rounded-full object-cover" />
+
+        <div class="bg-white max-w-xs px-4 py-2 rounded-xl rounded-bl-none shadow border">
+            ${msg}
+        </div>
+    `;
+
+      messagesDiv.appendChild(wrapper);
+
+      requestAnimationFrame(() => {
+            wrapper.scrollIntoView()
+      });
+  }
 </script>

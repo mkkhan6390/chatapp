@@ -18,8 +18,10 @@ const io = socket(server)
 const room = io.of('room-space')
 
 room.on('connection', async socket => {
-    console.log('New room created', socket.id)
     const user_id = socket.handshake.auth.token;
+
+    //this will be the private room for chat with this user.
+    socket.join(user_id);
 
     socket.broadcast.emit('userconnected',{user_id})
     await usermodel.updateOne(
@@ -46,9 +48,10 @@ app.use(express.static('public'))
 console.log('secret:',process.env.SESSION_SECRET)
 app.use(session({ secret:process.env.SESSION_SECRET}))
 
-//views settings
+//settings
 app.set("view engine", "ejs");
 app.set("views", "./views"); 
+app.set('io', io)
 
 //routes
 app.use('/user', user)
